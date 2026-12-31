@@ -1,0 +1,22 @@
+{
+  "name": "mortise-inference",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A machine that decides for a vault with a language model.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@noble/ciphers": "1.3.0",
+    "@noble/post-quantum": "0.7.1",
+    "viem": "2.58.18"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}
