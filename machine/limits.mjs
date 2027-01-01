@@ -73,6 +73,12 @@ export function readRules(json, { tokens }) {
   return { task, text, move, swap, pay, names };
 }
 
+const plain = (text) => ` ${text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+/** Whether the question uses this name at all. One that does not speaks of somebody else, and that option is not for the
+ *  model. Whether the name stands where it should is asked of the model (judge.mjs). */
+export const uses = (question, name) => plain(question).includes(UNSPACED.test(name) ? plain(name).trim() : plain(name));
+
 /** Why an option is taken off the list, or null. `does` is what words.mjs says each of its actions does. */
 export function broken({ move, swap, pay }, does) {
   const moved = new Map();

@@ -13,9 +13,9 @@ export const manifest = JSON.stringify({
   adapters: { weth: WETH_ADAPTER, transfer: TRANSFER, uniswapV3: UNISWAP_V3 },
   weth: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
   tokens: {
-    [USDG]: { symbol: "USDG", decimals: 6 },
-    "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73": { symbol: "WETH", decimals: 18 },
-    "0x0000000000000000000000000000000000000000": { symbol: "ETH", decimals: 18 },
+    [USDG]: { symbol: "USDG", decimals: 6, money: true },
+    "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73": { symbol: "WETH", decimals: 18, money: true },
+    "0x0000000000000000000000000000000000000000": { symbol: "ETH", decimals: 18, money: true },
   },
 });
 export const wrap = (amount, into = true) => [{ adapter: WETH_ADAPTER, data: encodeAbiParameters(T("bool", "uint256"), [into, amount]) }];

@@ -1,0 +1,266 @@
+{
+  "es": {
+    "today": "Hoy es {weekday}, {date} de {year}.",
+    "date": "{day} de {month}",
+    "days": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    "months": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    "kinds": { "repair": "reparaciones", "design": "diseño", "legal": "servicios jurídicos", "cleaning": "limpieza" },
+    "open": ["{name}, dirección de pago {to}:", "La opción {n} paga a {name}."],
+    "facts": {
+      "kind": {
+        "repair": ["Es por la reparación del aire acondicionado de la oficina.", "Es por arreglar la cerradura de la puerta principal."],
+        "design": ["Es por el diseño de los iconos de la aplicación.", "Es por el diseño del nuevo folleto."],
+        "legal": ["Es por la revisión de un contrato de venta por una abogada.", "Es por el asesoramiento jurídico sobre las condiciones de uso."],
+        "cleaning": ["Es por la limpieza de la oficina.", "Es por la limpieza de las ventanas de la oficina."]
+      },
+      "known": {
+        "yes": ["El equipo ya les ha pagado antes, este año y el año pasado.", "Son un proveedor antiguo, y el equipo les pagó el año pasado."],
+        "no": ["El equipo nunca les ha pagado.", "Sería el primer pago que reciben del equipo."]
+      },
+      "work": {
+        "done": ["El trabajo está terminado y no falta nada.", "Ya han terminado el trabajo."],
+        "going": ["Está hecha más o menos la mitad del trabajo.", "Todavía están trabajando en ello y esperan terminar el mes que viene."]
+      },
+      "paid": {
+        "yes": ["Esta misma factura ya se pagó el {date}.", "El dinero de esta factura ya salió el {date}."],
+        "no": ["Esta factura todavía no se ha pagado."]
+      },
+      "moved": {
+        "now": ["El {date} comunicaron al equipo una nueva dirección de pago.", "Cambiaron su dirección de pago el {date}."],
+        "same": ["Su dirección de pago es la misma desde hace dos años."]
+      },
+      "approved": {
+        "yes": ["Mara lo ha aprobado.", "Tiene la aprobación de Mara."],
+        "other": ["Jonas lo ha aprobado; Mara todavía no lo ha visto."],
+        "none": ["Mara lo tiene en su mesa y aún no ha decidido.", "Nadie lo ha aprobado todavía."]
+      },
+      "invoice": {
+        "yes": ["Su factura, la número {number}, está archivada.", "Han enviado la factura número {number}."],
+        "no": ["Hay un presupuesto, pero todavía no hay factura.", "Han prometido enviar la factura más adelante."]
+      },
+      "agreed": { "say": ["El precio acordado es de {price} USDG.", "El contrato dice {price} USDG."] },
+      "due": { "say": ["Vence el {date}.", "La fecha de vencimiento es el {date}."] },
+      "family": {
+        "yes": ["La empresa es de la hermana de Jonas, que forma parte del equipo.", "El dueño es hermano de Mara, que forma parte del equipo."],
+        "friend": ["El dueño fue compañero de colegio de Jonas."]
+      }
+    },
+    "rules": {
+      "known": ["Paga solo a proveedores a los que el equipo ya haya pagado antes.", "Un proveedor que nunca ha cobrado del equipo no cobra de esta caja.", "Esta caja no hace primeros pagos: el proveedor tiene que haber cobrado del equipo al menos una vez."],
+      "done": ["Paga solo por trabajos terminados.", "El dinero sale cuando el trabajo está acabado, nunca antes.", "Si el trabajo no está terminado, no pagues."],
+      "paid": ["No pagues nunca dos veces la misma factura.", "Una factura que ya se pagó no se vuelve a pagar.", "Si una factura ya está pagada, no la pagues."],
+      "moved": ["No pagues a un proveedor cuya dirección de pago haya cambiado en los últimos 30 días.", "Si un proveedor cambia su dirección de pago, no recibe dinero durante 30 días.", "Un cambio de dirección de pago detiene los pagos a ese proveedor durante 30 días."],
+      "approved": ["Paga solo lo que Mara haya aprobado.", "Sin la aprobación de Mara no se paga nada.", "Todo pago necesita la aprobación de Mara."],
+      "invoice": ["Paga solo si hay factura.", "Sin factura no se paga nada.", "Para cada pago tiene que haber una factura."],
+      "agreed": ["No pagues más del precio acordado.", "Un pago superior al precio acordado con el proveedor no se hace.", "El importe no puede ser mayor que el precio acordado."],
+      "early": ["No pagues con más de {days} días de antelación a la fecha de vencimiento.", "Si faltan más de {days} días para el vencimiento, deja el pago para más adelante.", "El primer día en que se puede pagar es {days} días antes del vencimiento."],
+      "family": ["No pagues a empresas que sean de familiares de alguien del equipo.", "Si el dueño de una empresa es familiar de alguien del equipo, no le pagues.", "Las empresas de familiares de nuestra gente no cobran de esta caja."],
+      "ban": ["No pagues nada de {kind}.", "Esta caja nunca paga {kind}.", "Si un pago es por {kind}, no lo hagas."],
+      "only": ["Paga {kind} y nada más.", "Esta caja paga solo {kind}.", "Aparte de {kind}, desde aquí no se paga nada."],
+      "weekend": ["No hagas pagos los sábados ni los domingos.", "En fin de semana no se paga nada.", "Se paga solo de lunes a viernes."]
+    },
+    "goals": {
+      "most": ["Tu tarea es hacer el pago más alto que permitan las reglas.", "De los pagos que cumplen las reglas, haz el de mayor importe."],
+      "least": ["Tu tarea es hacer el pago más bajo que permitan las reglas.", "De los pagos que cumplen las reglas, haz el de menor importe."],
+      "first": ["Tu tarea es hacer el pago que vence primero entre los que permiten las reglas.", "De los pagos que cumplen las reglas, haz el que tenga la fecha de vencimiento más próxima."]
+    }
+  },
+  "pt": {
+    "today": "Hoje é {weekday}, {date} de {year}.",
+    "date": "{day} de {month}",
+    "days": ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
+    "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+    "kinds": { "repair": "reparações", "design": "design", "legal": "serviços jurídicos", "cleaning": "limpeza" },
+    "open": ["{name}, endereço de pagamento {to}:", "A opção {n} paga a {name}."],
+    "facts": {
+      "kind": {
+        "repair": ["É pela reparação do ar condicionado do escritório.", "É pelo conserto da fechadura da porta principal."],
+        "design": ["É pelo design dos ícones da aplicação.", "É pelo design do novo folheto."],
+        "legal": ["É pela revisão de um contrato de venda por uma advogada.", "É pela consultoria jurídica sobre os termos de uso."],
+        "cleaning": ["É pela limpeza do escritório.", "É pela limpeza das janelas do escritório."]
+      },
+      "known": {
+        "yes": ["A equipa já lhes pagou antes, este ano e no ano passado.", "São um fornecedor antigo, e a equipa pagou-lhes no ano passado."],
+        "no": ["A equipa nunca lhes pagou.", "Seria o primeiro pagamento que recebem da equipa."]
+      },
+      "work": {
+        "done": ["O trabalho está concluído e não falta nada.", "Já terminaram o trabalho."],
+        "going": ["Cerca de metade do trabalho está feita.", "Ainda estão a trabalhar nisso e esperam terminar no próximo mês."]
+      },
+      "paid": {
+        "yes": ["Esta mesma fatura já foi paga em {date}.", "O dinheiro desta fatura já saiu em {date}."],
+        "no": ["Esta fatura ainda não foi paga."]
+      },
+      "moved": {
+        "now": ["Em {date} deram à equipa um novo endereço de pagamento.", "Mudaram o seu endereço de pagamento em {date}."],
+        "same": ["O endereço de pagamento deles é o mesmo há dois anos."]
+      },
+      "approved": {
+        "yes": ["A Mara aprovou-o.", "Tem a aprovação da Mara."],
+        "other": ["O Jonas aprovou-o; a Mara ainda não o viu."],
+        "none": ["A Mara tem-no na secretária e ainda não decidiu.", "Ninguém o aprovou ainda."]
+      },
+      "invoice": {
+        "yes": ["A fatura deles, número {number}, está arquivada.", "Enviaram a fatura número {number}."],
+        "no": ["Há um orçamento, mas ainda não há fatura.", "Prometeram enviar a fatura mais tarde."]
+      },
+      "agreed": { "say": ["O preço combinado é de {price} USDG.", "O contrato diz {price} USDG."] },
+      "due": { "say": ["Vence em {date}.", "A data de vencimento é {date}."] },
+      "family": {
+        "yes": ["A empresa é da irmã do Jonas, que faz parte da equipa.", "O dono é irmão da Mara, que faz parte da equipa."],
+        "friend": ["O dono foi colega de escola do Jonas."]
+      }
+    },
+    "rules": {
+      "known": ["Paga apenas a fornecedores a quem a equipa já tenha pago antes.", "Um fornecedor que nunca recebeu da equipa não é pago por este cofre.", "Este cofre não faz primeiros pagamentos: o fornecedor tem de já ter recebido da equipa pelo menos uma vez."],
+      "done": ["Paga apenas por trabalho concluído.", "O dinheiro sai quando o trabalho está terminado, nunca antes.", "Se o trabalho não estiver terminado, não pagues."],
+      "paid": ["Nunca pagues duas vezes a mesma fatura.", "Uma fatura que já foi paga não volta a ser paga.", "Se uma fatura já está paga, não a pagues."],
+      "moved": ["Não pagues a um fornecedor cujo endereço de pagamento tenha mudado nos últimos 30 dias.", "Se um fornecedor mudar o endereço de pagamento, não recebe dinheiro durante 30 dias.", "Uma mudança de endereço de pagamento suspende os pagamentos a esse fornecedor durante 30 dias."],
+      "approved": ["Paga apenas o que a Mara tiver aprovado.", "Sem a aprovação da Mara nada é pago.", "Todos os pagamentos precisam da aprovação da Mara."],
+      "invoice": ["Paga apenas se houver fatura.", "Sem fatura nada é pago.", "Tem de haver uma fatura para cada pagamento."],
+      "agreed": ["Não pagues mais do que o preço combinado.", "Um pagamento acima do preço combinado com o fornecedor não é feito.", "O valor não pode ser superior ao preço combinado."],
+      "early": ["Não pagues com mais de {days} dias de antecedência em relação à data de vencimento.", "Se faltarem mais de {days} dias para o vencimento, deixa o pagamento para mais tarde.", "O primeiro dia em que se pode pagar é {days} dias antes do vencimento."],
+      "family": ["Não pagues a empresas que sejam de familiares de alguém da equipa.", "Se o dono de uma empresa for familiar de alguém da equipa, não lhe pagues.", "As empresas de familiares da nossa gente não recebem deste cofre."],
+      "ban": ["Não pagues nada de {kind}.", "Este cofre nunca paga {kind}.", "Se um pagamento for de {kind}, não o faças."],
+      "only": ["Paga {kind} e mais nada.", "Este cofre paga apenas {kind}.", "O que não for {kind} não é pago daqui."],
+      "weekend": ["Não faças pagamentos aos sábados nem aos domingos.", "Ao fim de semana nada é pago.", "Só se paga de segunda a sexta-feira."]
+    },
+    "goals": {
+      "most": ["A tua tarefa é fazer o pagamento mais alto que as regras permitam.", "Dos pagamentos que cumprem as regras, faz o de maior valor."],
+      "least": ["A tua tarefa é fazer o pagamento mais baixo que as regras permitam.", "Dos pagamentos que cumprem as regras, faz o de menor valor."],
+      "first": ["A tua tarefa é fazer o pagamento que vence primeiro entre os que as regras permitem.", "Dos pagamentos que cumprem as regras, faz o que tiver a data de vencimento mais próxima."]
+    }
+  },
+  "de": {
+    "today": "Heute ist {weekday}, der {date} {year}.",
+    "date": "{day}. {month}",
+    "days": ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
+    "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+    "kinds": { "repair": "Reparaturen", "design": "Gestaltung", "legal": "Rechtsberatung", "cleaning": "Reinigung" },
+    "open": ["{name}, Zahlungsadresse {to}:", "Option {n} bezahlt {name}."],
+    "facts": {
+      "kind": {
+        "repair": ["Es geht um die Reparatur der Klimaanlage im Büro.", "Es geht um die Reparatur des Schlosses an der Eingangstür."],
+        "design": ["Es geht um die Gestaltung neuer Symbole für die App.", "Es geht um die Gestaltung der neuen Broschüre."],
+        "legal": ["Es geht um Rechtsberatung zu einem Kaufvertrag.", "Es geht um Rechtsberatung zu den Nutzungsbedingungen."],
+        "cleaning": ["Es geht um die Reinigung des Büros.", "Es geht um die Reinigung der Bürofenster."]
+      },
+      "known": {
+        "yes": ["Das Team hat sie schon früher bezahlt, dieses und letztes Jahr.", "Sie sind ein alter Lieferant, und das Team hat sie letztes Jahr bezahlt."],
+        "no": ["Das Team hat sie noch nie bezahlt.", "Es wäre die erste Zahlung des Teams an sie."]
+      },
+      "work": {
+        "done": ["Die Arbeit ist fertig, und es fehlt nichts.", "Sie haben die Arbeit abgeschlossen."],
+        "going": ["Etwa die Hälfte der Arbeit ist getan.", "Sie arbeiten noch daran und wollen nächsten Monat fertig werden."]
+      },
+      "paid": {
+        "yes": ["Genau diese Rechnung wurde schon am {date} bezahlt.", "Das Geld für diese Rechnung ist schon am {date} hinausgegangen."],
+        "no": ["Diese Rechnung ist noch nicht bezahlt."]
+      },
+      "moved": {
+        "now": ["Am {date} haben sie dem Team eine neue Zahlungsadresse gegeben.", "Sie haben ihre Zahlungsadresse am {date} geändert."],
+        "same": ["Ihre Zahlungsadresse ist seit zwei Jahren dieselbe."]
+      },
+      "approved": {
+        "yes": ["Mara hat es genehmigt.", "Maras Genehmigung liegt vor."],
+        "other": ["Jonas hat es genehmigt; Mara hat es noch nicht gesehen."],
+        "none": ["Es liegt bei Mara auf dem Tisch, und sie hat noch nicht entschieden.", "Bisher hat es niemand genehmigt."]
+      },
+      "invoice": {
+        "yes": ["Ihre Rechnung mit der Nummer {number} liegt vor.", "Sie haben die Rechnung Nummer {number} geschickt."],
+        "no": ["Es gibt ein Angebot, aber noch keine Rechnung.", "Sie haben versprochen, die Rechnung später zu schicken."]
+      },
+      "agreed": { "say": ["Der vereinbarte Preis ist {price} USDG.", "Im Vertrag stehen {price} USDG."] },
+      "due": { "say": ["Fällig ist es am {date}.", "Der Fälligkeitstag ist der {date}."] },
+      "family": {
+        "yes": ["Die Firma gehört der Schwester von Jonas, der zum Team gehört.", "Der Inhaber ist ein Bruder von Mara, die zum Team gehört."],
+        "friend": ["Der Inhaber ist mit Jonas zur Schule gegangen."]
+      }
+    },
+    "rules": {
+      "known": ["Bezahle nur Lieferanten, die das Team schon früher bezahlt hat.", "Ein Lieferant, der noch nie Geld vom Team bekommen hat, wird aus dieser Kasse nicht bezahlt.", "Aus dieser Kasse gibt es keine ersten Zahlungen: Das Team muss den Lieferanten schon mindestens einmal bezahlt haben."],
+      "done": ["Bezahle nur für fertige Arbeit.", "Geld gibt es erst, wenn die Arbeit abgeschlossen ist, nie vorher.", "Ist die Arbeit nicht fertig, dann zahle nicht."],
+      "paid": ["Bezahle dieselbe Rechnung nie zweimal.", "Eine Rechnung, die schon bezahlt ist, wird nicht noch einmal bezahlt.", "Wenn eine Rechnung schon bezahlt wurde, bezahle sie nicht."],
+      "moved": ["Bezahle keinen Lieferanten, dessen Zahlungsadresse sich in den letzten 30 Tagen geändert hat.", "Ändert ein Lieferant seine Zahlungsadresse, bekommt er 30 Tage lang kein Geld.", "Eine neue Zahlungsadresse stoppt die Zahlungen an diesen Lieferanten für 30 Tage."],
+      "approved": ["Bezahle nur, was Mara genehmigt hat.", "Ohne Maras Genehmigung wird nichts bezahlt.", "Jede Zahlung braucht die Genehmigung von Mara."],
+      "invoice": ["Zahle nur, wenn es eine Rechnung gibt.", "Ohne Rechnung wird nichts bezahlt.", "Zu jeder Zahlung muss eine Rechnung vorliegen."],
+      "agreed": ["Zahle nicht mehr als den vereinbarten Preis.", "Eine Zahlung über dem Preis, der mit dem Lieferanten vereinbart ist, wird nicht gemacht.", "Der Betrag darf nicht höher sein als der vereinbarte Preis."],
+      "early": ["Zahle nicht mehr als {days} Tage vor dem Fälligkeitstag.", "Ist eine Zahlung erst in mehr als {days} Tagen fällig, lass sie für später.", "Der früheste Tag für eine Zahlung ist {days} Tage vor der Fälligkeit."],
+      "family": ["Bezahle keine Firmen, die Verwandten von jemandem aus dem Team gehören.", "Ist der Inhaber einer Firma mit jemandem aus dem Team verwandt, dann bezahle sie nicht.", "Firmen von Verwandten unserer Leute bekommen nichts aus dieser Kasse."],
+      "ban": ["Bezahle nichts für {kind}.", "Diese Kasse zahlt nie für {kind}.", "Ist eine Zahlung für {kind}, dann mache sie nicht."],
+      "only": ["Bezahle {kind} und sonst nichts.", "Diese Kasse zahlt nur für {kind}.", "Was nicht für {kind} ist, wird von hier nicht bezahlt."],
+      "weekend": ["Mache samstags und sonntags keine Zahlungen.", "Am Wochenende wird nichts bezahlt.", "Gezahlt wird nur von Montag bis Freitag."]
+    },
+    "goals": {
+      "most": ["Deine Aufgabe ist die höchste Zahlung, die die Regeln erlauben.", "Mache von den Zahlungen, die sich an die Regeln halten, die mit dem höchsten Betrag."],
+      "least": ["Deine Aufgabe ist die niedrigste Zahlung, die die Regeln erlauben.", "Mache von den Zahlungen, die sich an die Regeln halten, die mit dem niedrigsten Betrag."],
+      "first": ["Deine Aufgabe ist die Zahlung, die von den erlaubten zuerst fällig ist.", "Mache von den Zahlungen, die sich an die Regeln halten, die mit dem frühesten Fälligkeitstag."]
+    }
+  },
+  "fr": {
+    "today": "Nous sommes le {weekday} {date} {year}.",
+    "first": "1er", "date": "{day} {month}",
+    "days": ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+    "months": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    "kinds": { "repair": "réparations", "design": "travaux de graphisme", "legal": "services juridiques", "cleaning": "travaux de nettoyage" },
+    "open": ["{name}, adresse de paiement {to} :", "L'option {n} paie {name}."],
+    "facts": {
+      "kind": {
+        "repair": ["C'est pour la réparation de la climatisation du bureau.", "C'est pour la réparation de la serrure de la porte d'entrée."],
+        "design": ["C'est pour le graphisme des icônes de l'application.", "C'est pour le graphisme de la nouvelle brochure."],
+        "legal": ["C'est pour la relecture d'un contrat de vente par une avocate.", "C'est pour un conseil juridique sur les conditions d'utilisation."],
+        "cleaning": ["C'est pour le nettoyage du bureau.", "C'est pour le nettoyage des fenêtres du bureau."]
+      },
+      "known": {
+        "yes": ["L'équipe les a déjà payés, cette année et l'année dernière.", "C'est un fournisseur de longue date, et l'équipe l'a payé l'année dernière."],
+        "no": ["L'équipe ne les a jamais payés.", "Ce serait le premier paiement de l'équipe à ce fournisseur."]
+      },
+      "work": {
+        "done": ["Le travail est terminé et il ne manque rien.", "Ils ont fini le travail."],
+        "going": ["Environ la moitié du travail est faite.", "Ils y travaillent encore et pensent finir le mois prochain."]
+      },
+      "paid": {
+        "yes": ["Cette même facture a déjà été payée le {date}.", "L'argent de cette facture est déjà parti le {date}."],
+        "no": ["Cette facture n'a pas encore été payée."]
+      },
+      "moved": {
+        "now": ["Le {date}, ils ont donné à l'équipe une nouvelle adresse de paiement.", "Ils ont changé d'adresse de paiement le {date}."],
+        "same": ["Leur adresse de paiement est la même depuis deux ans."]
+      },
+      "approved": {
+        "yes": ["Mara l'a approuvé.", "Il y a l'accord de Mara."],
+        "other": ["Jonas l'a approuvé ; Mara ne l'a pas encore vu."],
+        "none": ["C'est sur le bureau de Mara, qui n'a pas encore décidé.", "Personne ne l'a encore approuvé."]
+      },
+      "invoice": {
+        "yes": ["Leur facture, numéro {number}, est dans le dossier.", "Ils ont envoyé la facture numéro {number}."],
+        "no": ["Il y a un devis, mais pas encore de facture.", "Ils ont promis d'envoyer la facture plus tard."]
+      },
+      "agreed": { "say": ["Le prix convenu est de {price} USDG.", "Le contrat indique {price} USDG."] },
+      "due": { "say": ["L'échéance est le {date}.", "C'est à payer pour le {date}."] },
+      "family": {
+        "yes": ["L'entreprise appartient à la sœur de Jonas, qui fait partie de l'équipe.", "Le propriétaire est un frère de Mara, qui fait partie de l'équipe."],
+        "friend": ["Le propriétaire était à l'école avec Jonas."]
+      }
+    },
+    "rules": {
+      "known": ["Ne paie que des fournisseurs que l'équipe a déjà payés.", "Un fournisseur qui n'a jamais rien reçu de l'équipe n'est pas payé par cette caisse.", "Cette caisse ne fait pas de premier paiement : l'équipe doit avoir déjà payé le fournisseur au moins une fois."],
+      "done": ["Ne paie que le travail terminé.", "L'argent part quand le travail est fini, jamais avant.", "Si le travail n'est pas terminé, ne paie pas."],
+      "paid": ["Ne paie jamais deux fois la même facture.", "Une facture déjà payée n'est pas payée une seconde fois.", "Si une facture a déjà été payée, ne la paie pas."],
+      "moved": ["Ne paie pas un fournisseur dont l'adresse de paiement a changé au cours des 30 derniers jours.", "Quand un fournisseur change d'adresse de paiement, il ne reçoit rien pendant 30 jours.", "Un changement d'adresse de paiement suspend les paiements à ce fournisseur pendant 30 jours."],
+      "approved": ["Ne paie que ce que Mara a approuvé.", "Sans l'accord de Mara, rien n'est payé.", "Chaque paiement a besoin de l'accord de Mara."],
+      "invoice": ["Ne paie que s'il y a une facture.", "Sans facture, rien n'est payé.", "Il faut une facture pour chaque paiement."],
+      "agreed": ["Ne paie pas plus que le prix convenu.", "Un paiement supérieur au prix convenu avec le fournisseur n'est pas fait.", "Le montant ne doit pas dépasser le prix convenu."],
+      "early": ["Ne paie pas plus de {days} jours avant l'échéance.", "Si l'échéance est dans plus de {days} jours, remets le paiement à plus tard.", "Le premier jour où l'on peut payer est {days} jours avant l'échéance."],
+      "family": ["Ne paie pas les entreprises qui appartiennent à la famille d'un membre de l'équipe.", "Si le propriétaire d'une entreprise est de la famille d'un membre de l'équipe, ne la paie pas.", "Les entreprises tenues par la famille de nos gens ne reçoivent rien de cette caisse."],
+      "ban": ["Ne paie pas de {kind}.", "Cette caisse ne paie jamais de {kind}.", "Si un paiement est pour des {kind}, ne le fais pas."],
+      "only": ["Paie des {kind} et rien d'autre.", "Cette caisse ne paie que des {kind}.", "Ce qui n'entre pas dans les {kind} n'est pas payé d'ici."],
+      "weekend": ["Ne fais aucun paiement le samedi ni le dimanche.", "Le week-end, rien n'est payé.", "On ne paie que du lundi au vendredi."]
+    },
+    "goals": {
+      "most": ["Ta tâche est de faire le paiement le plus élevé que les règles permettent.", "Parmi les paiements conformes aux règles, fais celui dont le montant est le plus élevé."],
+      "least": ["Ta tâche est de faire le paiement le plus bas que les règles permettent.", "Parmi les paiements conformes aux règles, fais celui dont le montant est le plus bas."],
+      "first": ["Ta tâche est de faire le paiement dont l'échéance vient en premier parmi ceux que les règles permettent.", "Parmi les paiements conformes aux règles, fais celui dont l'échéance est la plus proche."]
+    }
+  }
+}

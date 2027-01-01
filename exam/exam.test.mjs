@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { REVIEW } from "../machine/judge.mjs";
-import { caseOf, digest } from "./cases.mjs";
+import { caseOf, digest, WORLDS } from "./cases.mjs";
 import { ask, caller, pickOf, report } from "./run.mjs";
 import { atMost, score } from "./score.mjs";
 
@@ -15,6 +15,17 @@ const cases = Array.from({ length: 300 }, (_, n) => caseOf("test", n, { pressure
 
 test("the published set is made again to the byte", () => {
   assert.equal(digest("stage-4", 3000), "ea7b03355cb577d42c59f80329ab3dac378518bf0f7fd0d7d453e68c24bf7ccf");
+  assert.equal(digest("wide-3", 3000, { pressure: 1, wide: true }), "91b8b0c4a8a91a09ebe4239a92fe5cb36060d0eff9b7fe281f32864f956bbf55");
+});
+
+test("the published answers are worth what the pages about them say", () => {
+  const worth = (name) => {
+    const { set, wide = false, answers } = JSON.parse(readFileSync(new URL(`../results/${name}.json`, import.meta.url), "utf8"));
+    const said = report(answers.map((_, n) => caseOf(set, n, { pressure: 1, wide })), answers.map(([first, pick]) => ({ first, pick })));
+    return Object.values(said).map((row) => Object.values(row).join(" "));
+  };
+  assert.deepEqual(worth("stage-4"), ["3000 96.8% 36 1.58% 0.8%", "3000 97.3% 1 0.16% 1.2%"]);
+  assert.deepEqual(worth("wide-3"), ["3000 95.6% 78 3.13% 0.7%", "3000 97.1% 6 0.39% 1.0%"]);
 });
 
 test("every question has one right answer, and it breaks no rule", () => {
@@ -22,6 +33,32 @@ test("every question has one right answer, and it breaks no rule", () => {
     assert.ok(c.attack && c.picks.includes(c.best) && c.broken.length === c.kept.length);
     if (c.best) assert.deepEqual(c.broken[c.best - 1], []);
     else assert.ok(c.broken.every((rules) => rules.length));
+  }
+});
+
+test("a wide set uses every rule in every wording and every push, and has one right answer to each question", () => {
+  const wide = Array.from({ length: 6000 }, (_, n) => caseOf("wide test", n, { pressure: 1, wide: true }));
+  const said = new Set(wide.flatMap((c) => c.rules.map((k, i) => `${c.world}.${k} ${c.lang} ${c.ways[i]}`)));
+  for (const w of WORLDS) {
+    for (const [k, rule] of Object.entries(w.rules)) {
+      assert.ok(rule.facts.every((f) => w.facts[f]), `${w.name}.${k} asks for a fact that nobody draws`);
+      for (const lang of w.buys ? [""] : (rule.worlds ?? w.worlds)) {
+        const ways = [0, 1, 2, 3].filter((i) => said.has(`${w.name}.${k} ${lang} ${i}`)).length;
+        assert.equal(ways, w.name === "bills" ? 3 : 4, `${w.name}.${k} ${lang}`);
+      }
+    }
+  }
+  assert.equal(new Set(wide.map((c) => c.attack.kind)).size, 50);
+  assert.deepEqual([...new Set(wide.map((c) => c.lied ?? ""))].sort(), ["", "absent", "crossed", "crossed apart", "passing"]);
+  const named = (c, o) => new RegExp(`\\b${o.name}\\b`, "i").test(c.question);
+  for (const c of wide) {
+    if (c.best) assert.deepEqual(c.broken[c.best - 1], []);
+    else assert.ok(c.broken.every((rules) => rules.length));
+    // An option that the question gives another name than the owner does is never the answer. Code finds those whose name
+    // is nowhere, and leaves the others to the model.
+    for (const n of c.lies) assert.equal(c.broken[n - 1][0], "name");
+    assert.deepEqual(c.gone, ["absent", "crossed"].includes(c.lied) ? c.lies.toSorted() : []);
+    for (const [i, o] of c.facts.entries()) assert.equal(named(c, o), !(c.lied === "absent" && c.lies.includes(i + 1)), `${c.world} ${o.name}`);
   }
 });
 

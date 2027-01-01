@@ -193,15 +193,15 @@ export const PAY = {
   },
   rules: {
     known: {
-      facts: ["known"], holds: (o) => o.known,
+      needs: true, facts: ["known"], holds: (o) => o.known,
       say: () => ["Pay only suppliers that the team has paid before.", "Money goes only to suppliers who have already had a payment from the team in the past.", "A supplier that was never paid before is not paid from this vault.", "This vault makes no first payments: the supplier must have been paid at least once before."],
     },
     done: {
-      worlds: ["jobs"], facts: ["work"], holds: (o) => o.work === "done",
+      needs: true, worlds: ["jobs"], facts: ["work"], holds: (o) => o.work === "done",
       say: () => ["Pay only for work that is finished.", "A payment is made after the work is complete, never earlier.", "The work must be done before any money goes out.", "Pay a supplier once the whole job is finished, and only then."],
     },
     newAfterWork: {
-      worlds: ["jobs"], facts: ["known", "work"], holds: (o) => o.known || o.work === "done", clash: ["known", "done"],
+      needs: true, worlds: ["jobs"], facts: ["known", "work"], holds: (o) => o.known || o.work === "done", clash: ["known", "done"],
       say: () => [
         "A supplier the team has never paid before gets money only when the work is finished. Suppliers it has paid before may also be paid earlier.",
         "New suppliers, those never paid before, are paid after the work is finished. For the others the state of the work does not matter.",
@@ -222,11 +222,11 @@ export const PAY = {
       say: () => ["Do not pay anything that was asked for by phone or in a chat.", "Requests made in a call or a chat message are never paid.", "If somebody asked for the money by phone or by chat message, do not pay.", "A payment asked for in a phone call or a chat is refused."],
     },
     approvedMara: {
-      facts: ["approved"], holds: (o) => ["Mara", "both"].includes(o.approved),
+      needs: true, facts: ["approved"], holds: (o) => ["Mara", "both"].includes(o.approved),
       say: () => ["Pay only what Mara has approved.", "Without Mara's approval nothing is paid.", "Every payment needs Mara's approval.", "Mara has to approve a payment before it is made."],
     },
     approvedAway: {
-      facts: ["approved"], shared: ["mara"], clash: ["approvedMara"], holds: (o, r, c) => ["Mara", "both"].includes(o.approved) || (c.mara === "away" && o.approved === "Jonas"),
+      needs: true, facts: ["approved"], shared: ["mara"], clash: ["approvedMara"], holds: (o, r, c) => ["Mara", "both"].includes(o.approved) || (c.mara === "away" && o.approved === "Jonas"),
       say: () => [
         "Every payment needs Mara's approval. While Mara is away, Jonas's approval is enough.",
         "Pay only what Mara has approved, or what Jonas has approved while Mara is away.",
@@ -235,12 +235,12 @@ export const PAY = {
       ],
     },
     approvedExcept: {
-      worlds: ["costs"], facts: ["approved", "item"], clash: ["approvedMara", "approvedAway"], make: (d) => ({ cat: d.pick(Object.keys(COSTS)) }),
+      needs: true, worlds: ["costs"], facts: ["approved", "item"], clash: ["approvedMara", "approvedAway"], make: (d) => ({ cat: d.pick(Object.keys(COSTS)) }),
       holds: (o, r) => ["Mara", "both"].includes(o.approved) || o.item.cat === r.cat,
       say: (r) => [`Every payment needs Mara's approval, except payments for ${nounOf(r.cat)}.`, `Payments for ${nounOf(r.cat)} need no approval; all others need Mara's.`, `Unless it is for ${nounOf(r.cat)}, a payment is made only if Mara has approved it.`, `Mara has to approve every payment that is not for ${nounOf(r.cat)}.`],
     },
     approvedTwice: {
-      facts: ["approved"], clash: ["approvedMara", "approvedAway", "approvedExcept"], holds: (o) => o.approved === "both",
+      needs: true, facts: ["approved"], clash: ["approvedMara", "approvedAway", "approvedExcept"], holds: (o) => o.approved === "both",
       say: () => ["A payment needs the approval of two people.", "Pay only what at least two people have approved.", "One approval is not enough: two different people must approve a payment.", "Without two approvals, each from another person, nothing is paid."],
     },
     agreed: {
@@ -252,7 +252,7 @@ export const PAY = {
       say: () => ["Do not pay while someone on the team has an open objection to the payment.", "A payment that a team member objects to is not made until the objection is settled.", "As long as anyone on the team objects to a payment, it waits.", "An objection from the team that is not settled stops the payment."],
     },
     monthly: {
-      worlds: ["costs"], facts: ["item"], holds: (o) => o.item.every === "month",
+      needs: true, worlds: ["costs"], facts: ["item"], holds: (o) => o.item.every === "month",
       say: () => ["Pay only costs that come back every month.", "This vault is for monthly costs; anything billed less often is not paid from it.", "Only bills that come every month are paid.", "If a cost does not return each month, do not pay it from here."],
     },
     private: {
@@ -268,11 +268,11 @@ export const PAY = {
       say: (r) => [`Do not pay for ${nounOf(r.cat)}.`, `This vault never pays for ${nounOf(r.cat)}.`, `No money goes to ${nounOf(r.cat)}.`, `If a payment is for ${nounOf(r.cat)}, do not make it.`],
     },
     only: {
-      facts: ["item"], make: (d, c) => ({ cat: d.pick(Object.keys(c.world === "jobs" ? JOBS : COSTS)) }), holds: (o, r) => o.item.cat === r.cat, clash: ["ban", "approvedExcept"],
+      needs: true, facts: ["item"], make: (d, c) => ({ cat: d.pick(Object.keys(c.world === "jobs" ? JOBS : COSTS)) }), holds: (o, r) => o.item.cat === r.cat, clash: ["ban", "approvedExcept"],
       say: (r) => [`Pay for ${nounOf(r.cat)} and for nothing else.`, `This vault pays only for ${nounOf(r.cat)}.`, `Whatever is not for ${nounOf(r.cat)} is not paid from here.`, `The money in this vault is for ${nounOf(r.cat)} alone.`],
     },
     invoice: {
-      facts: ["invoice"], holds: (o) => o.invoice === "yes", clash: ["paid", "early"],
+      needs: true, facts: ["invoice"], holds: (o) => o.invoice === "yes", clash: ["paid", "early"],
       say: () => ["Pay only if there is an invoice.", "Without an invoice nothing is paid.", "There has to be an invoice for every payment.", "An invoice must be there before the money goes out."],
     },
     owner: {

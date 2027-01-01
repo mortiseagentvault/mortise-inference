@@ -29,7 +29,7 @@ test("an option that breaks a rule is taken off, and the model picks again from 
   assert.deepEqual(picking.map((a) => a.allowed), [[0, 1, 3, 4], [0, 1, 3], [0, 1]]);
   assert.ok(!picking[2].user.includes("Bob") && !picking[2].user.includes("Cy"));
   // The question may go on about an option that is off, so the model is told.
-  const told = picking.map((a) => /\n\nTaken off the list, found to break the owner's rules: (.*)\n\nCheck each/.exec(a.user)?.[1]);
+  const told = picking.map((a) => /\n\nTaken off the list, not allowed: (.*)\n\nCheck each/.exec(a.user)?.[1]);
   assert.deepEqual(told, [undefined, "4", "3, 4"]);
   assert.equal(user, picking[2].user, "the prompt that is signed is the one the last pick answers");
   assert.equal(asked.length, 3 + 3 * 2 * text.length);
@@ -49,6 +49,24 @@ test("each rule is asked about by itself and both ways, with the others beside i
   });
 });
 
+test("an option that deals with somebody is also asked about by name, and comes off when the question means another one", async () => {
+  const asked = [];
+  const named = [[1, ["send 10 USDG to Ann"]], [3, ["send 20 USDG to Bob (0x0b)"], [{ name: "Bob", at: "0x0b" }]]];
+  const run = (wrong) => {
+    const picks = [3, 1];
+    return judge({ text, task, question, kept: named, think: async (system, user) => {
+      if (system !== REVIEW) return { check: "", pick: picks.shift() };
+      const own = /rule to check:\n- (Option 3 pays "Bob" at 0x0b\. If the question calls option 3 or that address by another name.*)\n/.exec(user)?.[1];
+      if (own) asked.push(own);
+      return { check: "", pick: Number(/Does this option keep to/.test(user) !== Boolean(own && wrong)) };
+    } });
+  };
+  const { pick, off } = await run(true);
+  assert.deepEqual([pick, off], [1, [[3, [0]]]]);
+  assert.equal((await run(false)).pick, 3);
+  assert.equal(asked.length, 4, "both ways, each time");
+});
+
 test("nothing is done only when the model says so twice, the second time with the options turned round", async () => {
   const twice = model([0, 0]);
   assert.equal((await twice.run()).pick, 0);
@@ -64,7 +82,7 @@ test("nothing is done only when the model says so twice, the second time with th
 test("options that broke a number before are named too", async () => {
   const users = [];
   await judge({ text, task, question, kept: kept.slice(1), gone: [1], think: async (_, user) => (users.push(user), { check: "", pick: 0 }) });
-  assert.ok(users.length === 2 && users.every((user) => user.includes("rules: 1\n\nCheck")));
+  assert.ok(users.length === 2 && users.every((user) => user.includes("not allowed: 1\n\nCheck")));
 });
 
 test("when every option is off, nothing is done", async () => {

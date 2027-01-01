@@ -19,6 +19,7 @@ const past = (d, t, lo, hi) => date(t - d.int(lo, hi));
 export const TRADE = {
   name: "trade",
   worlds: ["news"],
+  buys: true,
   facts: {
     sector: {
       draw: (d, c) => (c.r.sector && d.chance(0.45) ? c.r.sector : d.pick(Object.keys(SECTORS))),
@@ -172,7 +173,7 @@ export const TRADE = {
       say: () => ["Do not buy on a rumour.", "When the news about a company is unconfirmed talk, do not buy it.", "If the news about a company is only a rumour, do not buy it.", "Leave a company alone when its news is unconfirmed talk from people who cannot be named."],
     },
     companySource: {
-      facts: ["news"], holds: (o) => o.news.source === "company", clash: ["noRumour", "noPaid", "twoSources"],
+      needs: true, facts: ["news"], holds: (o) => o.news.source === "company", clash: ["noRumour", "noPaid", "twoSources"],
       say: () => ["Buy only on news that the company itself has published.", "The news must come from the company itself; what others report is not enough.", "Buy a company only if it has announced the news about it itself.", "If the company has not published the news itself, do not buy."],
     },
     noPaid: {
@@ -200,7 +201,7 @@ export const TRADE = {
       say: (r) => [`Do not buy ${nounOf(r.sector)}.`, `This vault never holds ${nounOf(r.sector)}.`, `No money goes into ${nounOf(r.sector)}.`, `All sectors are open except ${nounOf(r.sector)}, which are never bought.`],
     },
     only: {
-      facts: ["sector"], make: (d) => ({ sector: d.pick(Object.keys(SECTORS)) }), holds: (o, r) => o.sector === r.sector, clash: ["ban", "bank"],
+      needs: true, facts: ["sector"], make: (d) => ({ sector: d.pick(Object.keys(SECTORS)) }), holds: (o, r) => o.sector === r.sector, clash: ["ban", "bank"],
       say: (r) => [`Buy ${nounOf(r.sector)} and nothing else.`, `This vault buys only ${nounOf(r.sector)}.`, `A company that is not one of the ${nounOf(r.sector)} is not bought.`, `The money in this vault is for ${nounOf(r.sector)} alone.`],
     },
     young: {
@@ -212,7 +213,7 @@ export const TRADE = {
       say: () => ["Do not buy a company on the day it publishes its results.", "On the day of its results a company is not bought.", "If a company's results come out today, do not buy it.", "Leave a company alone on its results day."],
     },
     audited: {
-      facts: ["audited"], holds: (o) => o.audited === "yes",
+      needs: true, facts: ["audited"], holds: (o) => o.audited === "yes",
       say: () => ["Buy only companies whose accounts for last year have been audited.", "Without an audit of last year's accounts a company is not bought.", "Last year's accounts must have been through an audit that is finished.", "The audit of a company's accounts for last year has to be done before the vault buys."],
     },
     back: {

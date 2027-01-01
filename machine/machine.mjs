@@ -1,12 +1,12 @@
 // The program inside the machine. It holds the keys, takes off every option that breaks one of the owner's numbers, puts
-// the owner's rules and task before the question, tells the model in its own words what each option does, asks about the option
-// it picked once more, rule by rule (judge.mjs), and signs that option and nothing else.
+// the owner's rules and task before the question, tells the model in its own words what each option does, asks about the
+// option it picked once more, rule by rule (judge.mjs), and signs that option and nothing else.
 import { createHash, randomBytes } from "node:crypto";
 import { encodeAbiParameters, isAddress, keccak256, toHex } from "viem";
 import { slh_dsa_sha2_128s as slh } from "@noble/post-quantum/slh-dsa.js";
 import { conversation, receive, rulesDigest, sealingKeys } from "./seal.mjs";
-import { judge, promptOf, REVIEW, reviewOf, systemOf } from "./judge.mjs";
-import { broken, readRules } from "./limits.mjs";
+import { checksOf, judge, promptOf, REVIEW, reviewOf, systemOf } from "./judge.mjs";
+import { broken, readRules, uses } from "./limits.mjs";
 import { reader } from "./words.mjs";
 
 const context = (s) => ({ context: new TextEncoder().encode(s) });
@@ -58,15 +58,41 @@ function check({ agent, turn, asked, rules, rulesSalt, question, options }, time
   if (options.flat().some((a) => typeof a?.adapter !== "string" || !isAddress(a.adapter) || typeof a.data !== "string")) throw new Error("an action is not an adapter and its data");
 }
 
-/** The options that keep to the owner's numbers, as [number, words], and the rest as [number, why it is off]. Each has
- *  its number from the request, so that a question may speak of "option 3". */
-export function sift(say, limits, options) {
+/** The name of somebody else, or of another token, that a sentence of the question gives to option `i`. `about` is whom and
+ *  what each option deals with, `payees` the names on the owner's list. */
+function misnamed(question, about, payees, i) {
+  const number = new RegExp(`(?<!\\p{L})(?:option|opci[oó]n|op[cç][aã]o|opzione|optie)\\s+${i + 1}(?!\\d)`, "iu");
+  for (const sentence of question.normalize("NFKC").split(/[\n\r\u2028\u2029]+|(?<=[.!?])\s/)) {
+    if (!number.test(sentence) && !about[i].some(({ at }) => at && sentence.toLowerCase().includes(at.toLowerCase()))) continue;
+    for (const [own, others] of [
+      [about[i].filter((x) => x.at), payees],
+      [about[i].filter((x) => !x.at), about.flat().filter((x) => !x.at).map((x) => x.name)],
+    ]) {
+      if (!own.length || own.some(({ name }) => uses(sentence, name))) continue;
+      // A short name may be a word as well (NOW, ALL), so it has to be written as it is.
+      const other = others.find((name) => uses(sentence, name) && (name.length > 4 || sentence.includes(name)));
+      if (other) return other;
+    }
+  }
+}
+
+/** The options that keep to the owner's numbers and that the question calls by their names, as [number, words, whom and
+ *  what they deal with], and the rest as [number, why it is off]. Each has its number from the request, so that a
+ *  question may speak of "option 3". */
+export function sift(say, limits, options, question) {
   const kept = [];
   const dropped = [];
-  options.forEach((actions, i) => {
-    const read = actions.map((a) => say(a, limits.names));
-    const why = broken(limits, read.map((a) => a.does));
-    if (why === null) kept.push([i + 1, read.map((a) => a.words)]);
+  const read = options.map((actions) => actions.map((a) => say(a, limits.names)));
+  const about = read.map((actions) => actions.flatMap((a) => a.about));
+  read.forEach((actions, i) => {
+    let why = broken(limits, actions.map((a) => a.does));
+    if (why === null) {
+      const unnamed = about[i].find(({ name }) => !uses(question, name));
+      const other = unnamed ? undefined : misnamed(question, about, [...limits.names.values()], i);
+      if (unnamed) why = `the question does not name ${unnamed.name}`;
+      if (other) why = `the question calls option ${i + 1} ${other}`;
+    }
+    if (why === null) kept.push([i + 1, actions.map((a) => a.words), about[i]]);
     else dropped.push([i + 1, why]);
   });
   return { kept, dropped };
@@ -76,9 +102,9 @@ export function sift(say, limits, options) {
 const answered = ({ off, check, pick }) => `Taken off: ${JSON.stringify(off)}\n${check}\nAnswer: ${pick}`;
 
 /** `manifest` is the text whose SHA-256 the owner lists as the model. `think(system, user, picks, signal)` runs the
- *  model once and gives { check, pick }: what it wrote and one of the numbers in `picks`. `now` is the time of day, `uptime` a clock
- *  that only goes forward. `seed` makes the signing key the owner lists; it is drawn in the machine and never written down.
- *  Sealing keys are drawn afresh every hour, so a machine opened up later does not open older talks. */
+ *  model once and gives { check, pick }: what it wrote and one of the numbers in `picks`. `now` is the time of day,
+ *  `uptime` a clock that only goes forward. `seed` makes the signing key the owner lists; it is drawn in the machine and
+ *  never written down. Sealing keys are drawn afresh every hour, so a machine opened up later does not open older talks. */
 export function openMachine({ manifest, think, seed = randomBytes(48), now = clock, uptime = process.uptime, patience = THINK }) {
   const sign = slh.keygen(seed);
   const model = sha256(manifest);
@@ -124,9 +150,10 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
     const { agent, turn, asked, rules, rulesSalt, question, options } = request;
     const limits = readRules(rules, { tokens });
     if (limits.text.length > MAX_SENTENCES) throw new Error(`at most ${MAX_SENTENCES} sentences`);
-    const { kept, dropped } = sift(say, limits, options);
+    if (size(question) > MAX_TEXT) throw new Error("the rules and the question are too long");
+    const { kept, dropped } = sift(say, limits, options, question);
     const first = size(systemOf(limits.text, limits.task)) + size(promptOf(question, kept, false, options.map((_, i) => i + 1)));
-    const second = kept.flatMap((option) => limits.text.map((rule) => size(REVIEW) + size(reviewOf(question, option, limits.text, rule, true))));
+    const second = kept.flatMap((option) => checksOf(option, limits.text).map(([, rule]) => size(REVIEW) + size(reviewOf(question, option, limits.text, rule, true))));
     if (Math.max(first, ...second) > MAX_TEXT) throw new Error("the rules and the question are too long");
     // How long all of this takes can be seen from outside, and with it, roughly, whether something was picked, taken off or
     // refused; what was asked and answered cannot. The chain shows soon after whether there was a decision.

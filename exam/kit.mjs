@@ -33,3 +33,6 @@ export const NAMES = [
   "Lunder", "Marvault", "Nerrick", "Oskarel", "Pradwen", "Rostrel", "Sandwick", "Torvald", "Umberlee", "Vastrel", "Wendrow", "Yarrowby", "Zellmark", "Ardenholt", "Belvoss", "Cindrel",
 ];
 export const some = (d, ...list) => d.pick(list);
+
+/** The machine holds the model to one of the numbers when its room to think is over. A server is asked for one. */
+export const ONLY = '\n\nThere is no room left to think. Write only "Answer: " and the number.';
