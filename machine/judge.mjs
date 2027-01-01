@@ -53,10 +53,9 @@ export const checksOf = ([n, , about = []], text) => [...text.map((sentence, i) 
 
 /** `kept` are the options that are left, as [number, words, whom and what they deal with], and `gone` the numbers of the
  *  others. `think(system, user, picks)` gives { check, pick }. Gives the pick, the prompt it answers, what the model
- *  wrote, and what was taken off: [option, the rules it breaks], 0 for a wrong name. */
-export async function judge({ text, task, question, kept, gone = [], think }) {
+ *  wrote, and what was taken off: [option, the rules it breaks], 0 for a wrong name. The list `off` has it as it goes. */
+export async function judge({ text, task, question, kept, gone = [], think, off = [] }) {
   const system = systemOf(text, task);
-  const off = [];
   let left = kept;
   let doubted = false;
   for (;;) {
@@ -75,10 +74,11 @@ export async function judge({ text, task, question, kept, gone = [], think }) {
     const said = await Promise.allSettled(
       checks.flatMap(([, sentence]) => [false, true].map((keeps) => think(REVIEW, reviewOf(question, option, text, sentence, keeps), [0, 1]))),
     );
+    const wrong = (i, right) => said[i].status === "fulfilled" && said[i].value.pick !== right;
+    const breaks = checks.flatMap(([rule], i) => (wrong(2 * i, 0) || wrong(2 * i + 1, 1) ? [rule] : []));
+    if (breaks.length) off.push([pick, breaks]);
     for (const { status, reason } of said) if (status === "rejected") throw reason;
-    const breaks = checks.flatMap(([rule], i) => (said[2 * i].value.pick === 0 && said[2 * i + 1].value.pick === 1 ? [] : [rule]));
     if (!breaks.length) return { pick, user, check, off };
-    off.push([pick, breaks]);
     left = left.filter((o) => o !== option);
   }
 }

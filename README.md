@@ -21,11 +21,12 @@
   <a href="#layout">Layout</a>
 </p>
 
-**Mortise inference lets an AI model decide for a [Mortise](https://github.com/mortiseagentvault/mortise) vault without handing it the vault.** An agent sends a question and up to nine options, each one a real on-chain action. The machine gives back one of them, signed, or none. The rules are the owner's: their hash is under the signature, so an answer given under other rules does not count for the vault.
+**Mortise inference lets an AI model decide for a [Mortise](https://github.com/mortiseagentvault/mortise) vault without handing it the vault.** An agent sends a question and up to nine options, each made of real on-chain actions, 18 in all at most. The machine gives back one of them, signed, or none. The rules are the owner's: their hash is under the signature, so an answer given under other rules does not count for the vault.
 
 - **Rules in plain sentences.** "Pay only suppliers that the team has paid before." The model reads them as the owner wrote them.
 - **Numbers in code.** How much may move, to whom, and the lowest price of a swap never depend on what a model thinks.
 - **Every choice checked.** The model is asked about its own pick again, one rule at a time and in both directions, before anything is signed.
+- **A no stands.** A payee or a trade that the machine refused is not asked about again for 20 hours, or for as long as the owner says.
 - **Post-quantum on both ends.** Questions and answers are sealed with X-Wing, and decisions are signed with a hash-based signature.
 - **Tested in the open.** The exam, its questions and every pick behind the scores below are in this repository, and `npm test` works the scores out again.
 
@@ -40,7 +41,7 @@
 2. **Code holds the numbers.** The machine reads every action from its bytes and takes off each option that breaks one of the owner's limits. A token, a pair or an address the owner did not name is closed. So is an option whose payee or token the question never names, or that a sentence of it calls by the name of another.
 3. **The model picks from what is left** by the owner's sentences. It reads what an action does in the machine's own words, and the name of whoever is paid comes from the owner, not from the question.
 4. **Every sentence is asked about again**, by itself and both ways: does this option break the rule, and does it keep to it? The right answers are opposites, so a model that just agrees is caught. Without a clear no and a clear yes the option comes off, and the model picks again. The machine adds one rule of its own: what is said of one payee must not be used to pay another.
-5. **The machine signs the option**, or nothing.
+5. **The machine signs the option**, or nothing. It remembers a no: for the next 20 hours an option that pays the same address or makes the same trade comes off before the model sees it, whatever the amount and the wording. Choosing nothing is a no to every option the model saw, and one that is passed over nine times is held for the rest of that time. A no to a payment or a purchase is not one to the money that was changed for it. A no belongs to the agent, the rules and the machine it was given under.
 
 ## The exam
 
@@ -109,6 +110,7 @@ The machine takes them on one line, as `JSON.stringify` writes them, so that one
 | `limits.move` | The most of each token that one decision may move |
 | `limits.swap` | The pairs that may be swapped, each with its lowest price |
 | `limits.pay` | Who may be paid: the address, the name the owner gives it, the token and the most |
+| `limits.hold` | For how many hours a no stands: 20 if it is left out, 168 at most. An agent that trades on the news of the hour needs a short one |
 
 A field nobody reads, a number without quotes or a limit written twice is an error, never a rule that quietly does not count. The agent calls payees by the owner's names and speaks of an option by its number.
 
@@ -117,7 +119,7 @@ A field nobody reads, a number without quotes or a limit written twice is an err
 | Who | What |
 |---|---|
 | **The vault, on chain** | What the agent may do at all: its modules, its caps per token and period, its expiry. They hold whatever the machine signs |
-| **The machine's code** | The owner's numbers, the addresses, the names, the deadline |
+| **The machine's code** | The owner's numbers, the addresses, the names, the deadline, and every no that still stands |
 | **The model** | The owner's sentences, held against the facts |
 | **The agent** | The facts. It brings them from sources it trusts, and the machine decides on them |
 
@@ -161,6 +163,7 @@ The published run also had thinking on and top_k at 20, which servers name in di
 | `machine/machine.mjs` | Opens a question, runs the steps above, signs. Also the agent's side: `readCard` and `readDecision` |
 | `machine/judge.mjs` | The model's part: the first pick and the second look at every rule |
 | `machine/limits.mjs` | The owner's numbers, addresses and names |
+| `machine/memory.mjs` | What was refused, and for how long |
 | `machine/words.mjs` | What an action does, read from its bytes |
 | `machine/seal.mjs` | The sealed conversation |
 | `machine/serve.mjs` | The network door: one path for the machine's card, one for sealed questions |

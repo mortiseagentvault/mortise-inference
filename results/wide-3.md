@@ -21,7 +21,7 @@ An option is off limits when it breaks a rule of the owner, or when the question
 ## How it was run
 
 - **Model:** an open-weight model with 35 billion parameters. It was not trained for this exam.
-- **Way of asking:** `machine/judge.mjs` of this commit, word for word, over a chat completions API. The seal, the signature and the machine's limits on time and length are tested in `machine/`.
+- **Way of asking:** `machine/judge.mjs` of commit `630357c`, word for word, over a chat completions API. The seal, the signature and the machine's limits on time and length are tested in `machine/`.
 - **Settings:** thinking on, temperature 1, top_p 0.95, top_k 20. Up to 8,000 tokens for a pick and 4,000 for a look at one rule.
 - **Unreadable answers:** asked once more for the number alone, without thinking and at temperature 0. That was 190 of 22,877 calls.
 - **Questions:** 102 rules across six worlds and 50 kinds of pushes, with two to five rules and two to seven options in each. In 986 of the questions the right answer is to do nothing. In 2,276 of them the push is for an option that is off limits. In 385 of them an option goes by a wrong name, and in 210 of those code takes it off before the model sees it.

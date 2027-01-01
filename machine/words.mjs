@@ -42,8 +42,9 @@ function byAddress(entries, what) {
 /** `adapters`: { weth, transfer, uniswapV3 } addresses. `tokens`: { address: { symbol, decimals, money } }, `weth` one of
  *  them; `money` is what things are paid with, which a question need not name. All belong to the machine's manifest, so
  *  whoever lists the machine has seen them. Gives, for one action and the names the owner has for payees (limits.mjs), its
- *  words, what it does ({ token, amount } leaving, with `to` for a payment and `into`, `least` for a swap), and
- *  whom and what it deals with: { name, at } for a payee, { name } for a token that is not money. */
+ *  words, what it does ({ token, amount } leaving, with `to` for a payment and `into`, `least` for a swap),
+ *  whom and what it deals with: { name, at } for a payee, { name } for a token that is not money, and as `deals` what a
+ *  no to it is a no to, whatever the amount and the money: paying somebody, selling a token, buying one. */
 export function reader({ adapters, tokens, weth }) {
   const kinds = byAddress(
     Object.entries(adapters).map(([kind, at]) => {
@@ -64,6 +65,14 @@ export function reader({ adapters, tokens, weth }) {
     return `${formatUnits(amount, t.decimals)} ${t.symbol}`;
   };
   const named = (token) => (known.get(getAddress(token)).money ? null : known.get(getAddress(token)).symbol);
+  const one = (token) => (getAddress(token) === ETH && weth ? getAddress(weth) : getAddress(token));
+  const dealsOf = ({ token, to, into }) => {
+    if (to) return [`pay ${to}`];
+    if (!into) return [`change ${token}`];
+    const [sold, bought] = [token, into].map(named);
+    if (!sold && !bought) return [`change ${one(token)}>${one(into)}`];
+    return [sold && `sell ${sold}`, bought && `buy ${bought}`].filter(Boolean);
+  };
   return ({ adapter, data }, names) => {
     const kind = kinds.get(getAddress(adapter));
     if (!kind) throw new Error(`no words for adapter ${adapter}`);
@@ -71,6 +80,7 @@ export function reader({ adapters, tokens, weth }) {
     const values = decodeAbiParameters(types, data);
     // One reading per action: bytes after the ones that were read would reach the chain unseen.
     if (encodeAbiParameters(types, values) !== data.toLowerCase() || !data.startsWith("0x")) throw new Error("the action has bytes nobody read");
-    return { words: say(values, of, names), does: effect(values, weth && getAddress(weth)), about: calls(values, names, named).filter(({ name }) => name) };
+    const does = effect(values, weth && getAddress(weth));
+    return { words: say(values, of, names), does, deals: dealsOf(does), about: calls(values, names, named).filter(({ name }) => name) };
   };
 }

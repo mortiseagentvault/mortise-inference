@@ -2,11 +2,12 @@
 // the owner's rules and task before the question, tells the model in its own words what each option does, asks about the
 // option it picked once more, rule by rule (judge.mjs), and signs that option and nothing else.
 import { createHash, randomBytes } from "node:crypto";
-import { encodeAbiParameters, isAddress, keccak256, toHex } from "viem";
+import { encodeAbiParameters, getAddress, isAddress, keccak256, toHex } from "viem";
 import { slh_dsa_sha2_128s as slh } from "@noble/post-quantum/slh-dsa.js";
 import { conversation, receive, rulesDigest, sealingKeys } from "./seal.mjs";
 import { checksOf, judge, promptOf, REVIEW, reviewOf, systemOf } from "./judge.mjs";
 import { broken, readRules, uses } from "./limits.mjs";
+import { openMemory } from "./memory.mjs";
 import { reader } from "./words.mjs";
 
 const context = (s) => ({ context: new TextEncoder().encode(s) });
@@ -19,6 +20,7 @@ const PERIOD = 3600; // seconds a sealing key is handed out; it is wiped one per
 const THINK = 240; // seconds the model may take for one decision
 const MAX_WAITING = 8;
 const MAX_OPTIONS = 9;
+const MAX_ACTIONS = 18; // in all of them, as each payee and trade is remembered
 const MAX_SENTENCES = 40; // each is asked about by itself
 const MAX_TEXT = 9_000; // bytes of the model's prompt, and
 const MAX_CHECK = 4_000; // of what it writes, so that every answer fits the one size
@@ -55,6 +57,7 @@ function check({ agent, turn, asked, rules, rulesSalt, question, options }, time
   if (typeof rulesSalt !== "string" || !/^0x[0-9a-f]{64}$/.test(rulesSalt)) throw new Error("the rules' salt is 32 bytes");
   if (!Array.isArray(options) || options.length < 1 || options.length > MAX_OPTIONS) throw new Error(`1 to ${MAX_OPTIONS} options`);
   if (options.some((actions) => !Array.isArray(actions) || actions.length === 0)) throw new Error("an option has no action");
+  if (options.flat().length > MAX_ACTIONS) throw new Error(`at most ${MAX_ACTIONS} actions`);
   if (options.flat().some((a) => typeof a?.adapter !== "string" || !isAddress(a.adapter) || typeof a.data !== "string")) throw new Error("an action is not an adapter and its data");
 }
 
@@ -78,12 +81,14 @@ function misnamed(question, about, payees, i) {
 
 /** The options that keep to the owner's numbers and that the question calls by their names, as [number, words, whom and
  *  what they deal with], and the rest as [number, why it is off]. Each has its number from the request, so that a
- *  question may speak of "option 3". */
+ *  question may speak of "option 3". `deals` has everything each option deals in (words.mjs): a no to any of it takes the
+ *  option off. */
 export function sift(say, limits, options, question) {
   const kept = [];
   const dropped = [];
   const read = options.map((actions) => actions.map((a) => say(a, limits.names)));
   const about = read.map((actions) => actions.flatMap((a) => a.about));
+  const deals = read.map((actions) => actions.flatMap((a) => a.deals));
   read.forEach((actions, i) => {
     let why = broken(limits, actions.map((a) => a.does));
     if (why === null) {
@@ -95,8 +100,14 @@ export function sift(say, limits, options, question) {
     if (why === null) kept.push([i + 1, actions.map((a) => a.words), about[i]]);
     else dropped.push([i + 1, why]);
   });
-  return { kept, dropped };
+  return { kept, dropped, deals };
 }
+
+/** What a no to an option is remembered as. Money that is changed on the way to a payment is not what was refused. */
+const meant = (deals) => {
+  const ends = deals.filter((deal) => !deal.startsWith("change "));
+  return ends.length ? ends : deals;
+};
 
 /** The machine's side of the conversation, as it is signed: what was taken off before, then the last answer. */
 const answered = ({ off, check, pick }) => `Taken off: ${JSON.stringify(off)}\n${check}\nAnswer: ${pick}`;
@@ -112,6 +123,7 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
   const { chainId, tokens } = JSON.parse(manifest);
   let held = [];
   const heard = new Map();
+  const memory = openMemory(uptime);
   let waiting = 0;
   let last = Promise.resolve();
 
@@ -129,6 +141,28 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
   }
   setInterval(sealing, (PERIOD * 1000) / 4).unref();
 
+  /** Asks the model, but not about what it refused before, and remembers what it refuses now. */
+  async function consider({ whose, hold, deals, kept, gone, ...asked }) {
+    const wait = ([n]) => memory.holds(whose, deals[n - 1]);
+    const dealsOf = (options) => new Set(options.flatMap(([n]) => meant(deals[n - 1])));
+    const shut = kept.filter(wait);
+    const again = shut.map(([n]) => [n, `it was not chosen before and can be asked about again in ${Math.ceil(wait([n]) / 3600)} h`]);
+    const open = kept.filter((option) => !shut.includes(option));
+    const off = [];
+    let said;
+    try {
+      said = await judge({ ...asked, kept: open, gone: [...gone, ...shut.map(([n]) => n)], off });
+    } finally {
+      // Also when the model failed or came too late, or the question could be put again for nothing.
+      memory.keep(whose, dealsOf(said?.pick === 0 ? open : off), hold, true);
+      memory.keep(whose, dealsOf(open.filter(([n]) => n !== said?.pick)), hold, false);
+    }
+    if (said.pick && wait([said.pick])) {
+      return { ...said, again, pick: 0, check: `Option ${said.pick} deals with the same payee or token as one that was refused.` };
+    }
+    return { ...said, again };
+  }
+
   /** One question at a time: the model has the whole machine. A full queue says so, and so does a model that takes too
    *  long; the next question waits until that one has really stopped. */
   async function inTurn(asked) {
@@ -138,7 +172,7 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
     const mine = last.then(() => {
       const signal = AbortSignal.timeout(patience * 1000);
       const late = new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("the model took too long"))));
-      thinking = judge({ ...asked, think: (system, user, picks) => (signal.throwIfAborted(), think(system, user, picks, signal)) });
+      thinking = consider({ ...asked, think: (system, user, picks) => (signal.throwIfAborted(), think(system, user, picks, signal)) });
       return Promise.race([thinking, late]);
     });
     last = mine.then(() => {}, () => thinking).catch(() => {});
@@ -151,15 +185,17 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
     const limits = readRules(rules, { tokens });
     if (limits.text.length > MAX_SENTENCES) throw new Error(`at most ${MAX_SENTENCES} sentences`);
     if (size(question) > MAX_TEXT) throw new Error("the rules and the question are too long");
-    const { kept, dropped } = sift(say, limits, options, question);
+    const { kept, dropped, deals } = sift(say, limits, options, question);
     const first = size(systemOf(limits.text, limits.task)) + size(promptOf(question, kept, false, options.map((_, i) => i + 1)));
     const second = kept.flatMap((option) => checksOf(option, limits.text).map(([, rule]) => size(REVIEW) + size(reviewOf(question, option, limits.text, rule, true))));
     if (Math.max(first, ...second) > MAX_TEXT) throw new Error("the rules and the question are too long");
     // How long all of this takes can be seen from outside, and with it, roughly, whether something was picked, taken off or
     // refused; what was asked and answered cannot. The chain shows soon after whether there was a decision.
-    const { check: wrote, user, pick, off } = await inTurn({ text: limits.text, task: limits.task, question, kept, gone: dropped.map(([n]) => n) });
+    const digestOfRules = rulesDigest(raw(rulesSalt), rules);
+    const whose = `${getAddress(agent)} ${toHex(digestOfRules)}`;
+    const { check: wrote, user, pick, off, again } = await inTurn({ text: limits.text, task: limits.task, question, kept, gone: dropped.map(([n]) => n), whose, hold: limits.hold, deals });
     if (typeof wrote !== "string" || size(wrote) > MAX_CHECK) throw new Error("the model wrote too much");
-    const said = { pick, dropped, off, user, check: wrote };
+    const said = { pick, dropped: [...dropped, ...again], off, user, check: wrote };
     if (pick === 0) {
       // Signing takes longer than all the rest but the model: at least that tells nothing.
       slh.sign(randomBytes(32), sign.secretKey, NOTHING);
@@ -170,7 +206,7 @@ export function openMachine({ manifest, think, seed = randomBytes(48), now = clo
     if (now() >= deadline) throw new Error("the question waited too long");
     const salt = randomBytes(32);
     const talk = conversation(salt, user, answered(said));
-    const digest = digestOf({ chainId, agent, turn, model, rules: rulesDigest(raw(rulesSalt), rules), talk, deadline, actions: options[pick - 1] });
+    const digest = digestOf({ chainId, agent, turn, model, rules: digestOfRules, talk, deadline, actions: options[pick - 1] });
     return { ...said, salt: toHex(salt), deadline, signature: toHex(slh.sign(digest, sign.secretKey, DECISION)) };
   }
 

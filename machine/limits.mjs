@@ -17,9 +17,10 @@ const list = (l, what) => {
 
 /** The owner's rules as one text: { "task": what the vault is to do, "text": [rules, one sentence each; what an option
  *  must never do belongs here, because the task is not checked a second time], "limits": { "move": { SYMBOL: most per
- *  decision }, "swap": [{ from, into, least per one }], "pay": [{ to, name, token, most }] } }, numbers as strings. The
- *  name is what the model reads beside the address: who is paid is the owner's word, not the question's. A word that is
- *  misspelt is an error, never a limit that is not there. */
+ *  decision }, "swap": [{ from, into, least per one }], "pay": [{ to, name, token, most }], "hold": hours a no stands
+ *  (memory.mjs), 20 if it is not there } }, numbers as strings. The name is what the model reads beside the address:
+ *  who is paid is the owner's word, not the question's. A word that is misspelt is an error, never a limit that is not
+ *  there. */
 export function readRules(json, { tokens }) {
   // A limit written twice would count as the last one only; written back, the text shows it.
   if (JSON.stringify(JSON.parse(json)) !== json) throw new Error("the rules are not plain JSON without spaces or doubles");
@@ -27,7 +28,7 @@ export function readRules(json, { tokens }) {
   const line = (s) => typeof s === "string" && s.trim() && !/[\n\r\u2028\u2029]/.test(s);
   if (!line(task)) throw new Error("the task is one line");
   if (!list(text, "the text").length || !text.every(line)) throw new Error("the text is sentences, one a line");
-  own(limits, ["move", "swap", "pay"], "the limits");
+  own(limits, ["move", "swap", "pay", "hold"], "the limits");
   const bySymbol = new Map(Object.entries(tokens).map(([at, t]) => [t.symbol, { at: getAddress(at), decimals: t.decimals }]));
   const token = (symbol) => bySymbol.get(symbol) ?? fail(`no token ${symbol}`);
   const fail = (why) => {
@@ -67,10 +68,13 @@ export function readRules(json, { tokens }) {
     "a payee",
   );
   if (new Set([...names.values()].map((name) => name.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase())).size !== names.size) fail("two payees have one name");
+  // Less than a day, so that a question put once a day is heard.
+  const { hold = "20" } = limits;
+  if (typeof hold !== "string" || !/^[1-9]\d{0,2}$/.test(hold) || hold > 168) fail("hold is whole hours in quotes, 1 to 168");
   // Without this, a line that can never be used would look like a rule that works.
   const leaving = [...swap.keys(), ...[...pay.keys()].map((k) => k.split("<")[1])].map((k) => k.split(">")[0]);
   if (leaving.some((at) => !move.has(at))) fail("a swap or pay line names a token that has no move limit");
-  return { task, text, move, swap, pay, names };
+  return { task, text, move, swap, pay, names, hold: Number(hold) * 3600 };
 }
 
 const plain = (text) => ` ${text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;

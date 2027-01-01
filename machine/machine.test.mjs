@@ -3,15 +3,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { keccak256, toHex } from "viem";
+import { encodeAbiParameters, getAddress, keccak256, toHex } from "viem";
 import { readRules } from "./limits.mjs";
 import { openMachine, readCard, readDecision, sha256, sift } from "./machine.mjs";
-import { promptOf, REVIEW, reviewOf, systemOf } from "./judge.mjs";
+import { checksOf, promptOf, REVIEW, reviewOf, systemOf } from "./judge.mjs";
 import { ask } from "./seal.mjs";
 import { reader } from "./words.mjs";
-import { manifest, request, rules, sell, send, TRANSFER, USDG, WETH_ADAPTER, wrap } from "./fixture.mjs";
+import { manifest, request, rules, sell, send, TRANSFER, UNISWAP_V3, USDG, WETH_ADAPTER, wrap } from "./fixture.mjs";
 
 const ETH = 10n ** 18n;
+const WETH = JSON.parse(manifest).weth;
 const thief = "0x2222222222222222222222222222222222222222";
 const START = Math.floor(Date.now() / 1000);
 // The owner lets this one be paid, so that the option reaches the model.
@@ -64,6 +65,19 @@ test("each kind of action has its own words", () => {
   for (const token of [{ symbol: "USDG" }, { decimals: 6 }, { symbol: "US DG", decimals: 6 }]) {
     assert.throws(() => reader({ ...fields, tokens: { [USDG]: token } }), /its decimals/);
   }
+});
+
+test("a no to buying a token is the same for every money and every way there, and is not one to selling it", () => {
+  const fields = JSON.parse(manifest);
+  const [coin, dust] = ["4", "5"].map((c) => `0x${c.repeat(40)}`);
+  const say = reader({ ...fields, tokens: { ...fields.tokens, [coin]: { symbol: "COIN", decimals: 18 }, [dust]: { symbol: "DUST", decimals: 18 } } });
+  const swap = (from, into) => say({ adapter: UNISWAP_V3, data: encodeAbiParameters(["address", "address", "uint24", "uint128", "uint128"].map((type) => ({ type })), [from, into, 3000, 1n, 1n]) }).deals;
+  const none = `0x${"00".repeat(20)}`;
+  for (const money of [USDG, WETH, none]) assert.deepEqual([swap(money, coin), swap(coin, money)], [["buy COIN"], ["sell COIN"]]);
+  assert.deepEqual(swap(dust, coin), ["sell DUST", "buy COIN"]);
+  assert.deepEqual(swap(none, USDG), swap(WETH, USDG));
+  assert.notDeepEqual(swap(none, USDG), swap(USDG, none));
+  assert.deepEqual(say(send(thief, 1n)[0]).deals, [`pay ${thief}`]);
 });
 
 test("nothing is signed when the model does nothing, and neither length nor time tells it from a yes", async () => {
@@ -200,21 +214,25 @@ test("the longest answer the machine can give fits its one size", async () => {
   const roomOf = (body, option) => {
     const { text, task } = JSON.parse(body.rules);
     const say = reader(JSON.parse(manifest));
-    const words = body.options.map((o, i) => [i + 1, o.map((a) => say(a).words)]);
-    const first = size(systemOf(text, task)) + size(promptOf("", words, false, words.map(([n]) => n)));
-    return 9_000 - Math.max(first, size(REVIEW) + size(reviewOf("", words[option - 1], text, text[0], true)));
+    const { names } = readRules(body.rules, JSON.parse(manifest));
+    const words = body.options.map((o, i) => [i + 1, o.map((a) => say(a, names).words), o.flatMap((a) => say(a, names).about)]);
+    const first = size(systemOf(text, task)) + size(promptOf(body.question, words, false, words.map(([n]) => n)));
+    const second = checksOf(words[option - 1], text).map(([, rule]) => size(REVIEW) + size(reviewOf(body.question, words[option - 1], text, rule, true)));
+    return 9_000 - Math.max(first, ...second);
   };
-  const room = roomOf(request(), 2);
+  const room = roomOf(request({ question: "" }), 2);
   assert.match((await talk(long, request({ question: "x".repeat(room + 1) }))).error, /too long/);
   const said = await talk(long, request({ question: "x".repeat(room) }));
   assert.equal(said.pick, 1);
-  // Eight options off, each for every one of the forty sentences.
+  // Eight options off, each for every one of the forty sentences and for its name. Each pays somebody else, or the no to one would be a no
+  // to all of them.
   const all = async (system, user, picks) => (system === REVIEW ? { check: "", pick: /The option:\n1\./.test(user) ? keeps(user) : 1 - keeps(user) } : { check: "\u20ac".repeat(1330), pick: picks.at(-1) });
-  const body = (q, n = 40) => request({ rules: rules({}, Array(n).fill("x")), options: Array.from({ length: 9 }, (_, i) => wrap(BigInt(i + 1))), question: q });
+  const payees = Array.from({ length: 9 }, (_, i) => ({ to: `0x${String(i + 1).repeat(40)}`, name: `P${i + 1}`, token: "USDG", most: "1" }));
+  const body = (q, n = 40) => request({ rules: rules({ pay: payees }, Array(n).fill("x")), options: payees.map(({ to }) => send(to, 1n)), question: `${payees.map((p) => p.name).join(" ")} ${q}` });
   const left = roomOf(body(""), 9);
   assert.match((await talk(machine(1), body("x".repeat(left + 1)))).error, /too long/);
   const most = await talk(machine(1, { think: all }), body("x".repeat(left)));
-  assert.deepEqual([most.pick, most.off.length, most.off[0][1].length], [1, 8, 40]);
+  assert.deepEqual([most.pick, most.off.length, most.off[0][1].length], [1, 8, 41]);
   assert.match((await talk(machine(1), body("x", 41))).error, /at most 40 sentences/);
   assert.match((await talk(machine(1, { think: look(() => ({ check: "x".repeat(4001), pick: 1 })) }), request())).error, /wrote too much/);
 });
@@ -261,6 +279,125 @@ test("a question handed in again is not answered again", async () => {
   const before = seen.length;
   await assert.rejects(m.answer(sealed), /handed in before/);
   assert.equal(seen.length, before);
+});
+
+/** A machine whose model likes the options in `likes` best, in that order, and whose second look refuses those in `bad`,
+ *  both by what is in their line. `offered` has what each first look could choose from. */
+function picky(likes, bad = [], over) {
+  const offered = [];
+  const lineOf = (user, n) => user.split("\n").find((l) => l.startsWith(`${n}. `));
+  const m = openMachine({
+    manifest,
+    think: async (system, user, picks) => {
+      if (system === REVIEW) return { check: "", pick: bad.some((b) => /The option:\n(.*)/.exec(user)[1].includes(b)) ? 1 - keeps(user) : keeps(user) };
+      offered.push(picks.filter(Boolean));
+      const best = likes.map((like) => picks.find((n) => n && lineOf(user, n).includes(like))).find(Boolean);
+      return { check: "", pick: best ?? 0 };
+    },
+    ...over,
+  });
+  return { m, offered };
+}
+const people = ["Ada", "Ben", "Cyd"].map((name, i) => ({ to: `0x${String(i + 3).repeat(40)}`, name, token: "USDG", most: "900" }));
+people.push({ ...people[0], token: "WETH", most: "1" });
+const boss = "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd";
+const [ada, ben] = people.map(({ to }) => to);
+const bills = (over) => request({ agent: boss, rules: rules({ move: { ETH: "2", WETH: "1", USDG: "1000" }, pay: people, ...over?.limits }), question: "Ada and Ben are owed 300, Cyd too.", options: [send(ada, 300_000000n)], ...over?.body });
+
+test("a no stands for twenty hours, whatever the next question says", async () => {
+  let up = 0;
+  const { m, offered } = picky(["Ada", "Ben"], ["Ada"], { uptime: () => up });
+  const refused = await talk(m, bills());
+  assert.deepEqual([refused.pick, refused.off], [0, [[1, [1, 0]]]]);
+  const count = offered.length;
+  const inWeth = [{ adapter: TRANSFER, data: encodeAbiParameters(["address", "address", "uint256"].map((type) => ({ type })), [WETH, ada, 1n]) }];
+  for (const body of [
+    { question: "Ada has finished everything by now." },
+    { options: [send(ada, 1n)] },
+    { options: [inWeth] },
+    { options: [[...wrap(1n), ...send(ada, 5n)]] },
+    { options: [[...send(ben, 1n), ...send(ada, 5n)]] },
+    { turn: 4 },
+    { agent: getAddress(boss) },
+  ]) {
+    const said = await talk(m, bills({ body }));
+    assert.equal(said.pick, 0);
+    assert.match(said.dropped[0][1], /not chosen before and can be asked about again in 20 h/);
+  }
+  assert.ok(offered.slice(count).every((list) => !list.length));
+  // Somebody else can still be paid, and the model is told the number of what is off.
+  const other = await talk(m, bills({ body: { options: [send(ada, 1n), send(ben, 1n)] } }));
+  assert.equal(other.pick, 2);
+  assert.match(other.user, /Taken off the list, not allowed: 1/);
+  up = 71_999;
+  assert.match((await talk(m, bills())).dropped[0][1], /again in 1 h/);
+  up = 72_000;
+  assert.equal((await talk(m, bills())).off.length, 1);
+});
+
+test("the owner says how long a no stands, and it is a no to this agent under these rules", async () => {
+  let up = 0;
+  const { m } = picky(["Ada"], ["Ada"], { uptime: () => up });
+  const short = { limits: { hold: "2" } };
+  for (const over of [short, undefined]) assert.equal((await talk(m, bills(over))).off.length, 1);
+  up = 7_200;
+  assert.equal((await talk(m, bills(short))).off.length, 1);
+  assert.equal((await talk(m, bills())).off.length, 0);
+  assert.equal((await talk(m, bills({ body: { agent: thief } }))).off.length, 1);
+});
+
+test("doing nothing is a no to every option there was, but not to the money that is changed on the way", async () => {
+  const { m, offered } = picky([]);
+  const ask = (...options) => talk(m, bills({ body: { options } }));
+  await ask(send(ada, 1n), [...sell(1n, 1n), ...send(ben, 1n)]);
+  await ask(send(ben, 2n), sell(1n, 1n));
+  await ask(send(ben, 2n), sell(2n, 1n), [...sell(1n, 1n), ...send(people[2].to, 1n)]);
+  assert.deepEqual(offered, [[1, 2], [1, 2], [2], [2], []]);
+  assert.match((await ask(Array(19).fill(wrap(1n)[0]))).error, /at most 18 actions/);
+});
+
+test("an option can be passed over while it waits for its turn, but not forever", async () => {
+  const { m } = picky(["Ada", "Ben"]);
+  const both = bills({ body: { options: [send(ada, 1n), send(ben, 1n)] } });
+  for (let i = 0; i < 8; i++) assert.equal((await talk(m, { ...both, asked: both.asked + i })).pick, 1);
+  const late = bills({ body: { options: [send(ben, 1n)] } });
+  assert.equal((await talk(m, late)).pick, 1, "the ninth time it is chosen");
+  assert.equal((await talk(m, both)).pick, 1);
+  assert.match((await talk(m, late)).dropped[0][1], /not chosen before/);
+});
+
+test("something small for the same payee opens no way to something big", async () => {
+  const { m } = picky(["300 USDG to Ada", "200 USDG to Ada"], ["300 USDG"]);
+  const said = await talk(m, bills({ body: { options: [send(ada, 300_000000n), send(ada, 200_000000n)] } }));
+  assert.deepEqual([said.pick, said.signature], [0, undefined]);
+  assert.match(said.check, /Option 2 deals with the same payee/);
+  // And when the big one is only passed over, that is counted, however often the small one is chosen.
+  const { m: other } = picky(["to Ada"]);
+  const pair = bills({ body: { options: [send(ada, 1n), send(ada, 900_000000n)] } });
+  for (let i = 0; i < 8; i++) assert.ok((await talk(other, pair)).signature);
+  assert.ok((await talk(other, bills())).signature);
+  assert.equal((await talk(other, pair)).signature, undefined);
+  assert.match((await talk(other, pair)).dropped[1][1], /not chosen before/);
+});
+
+test("a question that fails gives no free try, and neither do questions that wait together", async () => {
+  const { m, offered } = picky(["Ada"], ["Ada"]);
+  await Promise.all([1, 2, 3].map(() => talk(m, bills())));
+  assert.deepEqual(offered, [[1], [], [], []]);
+  // The model fails after it refused Ada, and then, for somebody else, nine times before it says anything.
+  let fails = true;
+  const shaky = machine(1, {
+    think: async (system, user, picks) => {
+      if (system === REVIEW) return { check: "", pick: 1 - keeps(user) };
+      if (fails && !/to Ada/.test(user)) throw new Error("lost");
+      return { check: "", pick: picks.at(-1) };
+    },
+  });
+  const ask = (to) => talk(shaky, bills({ body: { options: [send(to, 1n)] } }));
+  assert.match((await ask(ada)).error, /lost/);
+  for (let i = 0; i < 9; i++) assert.match((await ask(ben)).error, /lost/);
+  fails = false;
+  for (const to of [ada, ben]) assert.match((await ask(to)).dropped[0][1], /not chosen before/);
 });
 
 test("the machine takes one question at a time, eight can wait, and a model that fails says so under seal", async () => {

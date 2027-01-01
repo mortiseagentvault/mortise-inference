@@ -113,3 +113,14 @@ test("a rule that cannot be asked about ends the decision, but only when nothing
   await assert.rejects(judge({ text, task, question, kept, think }), /the line is gone/);
   assert.equal(running, 0);
 });
+
+test("a rule that is broken is told also when the model fails at another one", async () => {
+  const off = [];
+  const think = async (system, user) => {
+    if (system !== REVIEW) return { check: "", pick: 4 };
+    if (/rule to check:\n- Pay Ann only/.test(user)) return { check: "", pick: /Does this option keep to/.test(user) ? 0 : 1 };
+    throw new Error("the line is gone");
+  };
+  await assert.rejects(judge({ text, task, question, kept, think, off }), /the line is gone/);
+  assert.deepEqual(off, [[4, [2]]]);
+});

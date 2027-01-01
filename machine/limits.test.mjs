@@ -78,6 +78,9 @@ test("rules with a slip in them are refused, never read as fewer limits", () => 
   bad(base, /sentences/, [" "]);
   for (const task of ["", "Wrap.\nSend.", null, ["Wrap."]]) assert.throws(() => rules(base, ["a"], task), /the task is one line/);
   assert.throws(() => readRules("null", M), /not an object/);
+  assert.equal(rules({ move: {} }).hold, 20 * 3600);
+  assert.equal(rules({ move: {}, hold: "2" }).hold, 2 * 3600);
+  for (const hold of ["0", "", "1.5", "-1", "169", 24, null]) assert.throws(() => rules({ move: {}, hold }), /hold is whole hours/);
   assert.throws(() => readRules('{"task":"a","text":["a"],"limits":{"move":{"ETH":"0.1","ETH":"5"}}}', M), /not plain JSON/);
   assert.throws(() => readRules('{"text": ["a"],"limits":{"move":{}}}', M), /not plain JSON/);
   assert.throws(() => readRules('{"task":"a","text":["a"]}', M), /limits is not an object/);
